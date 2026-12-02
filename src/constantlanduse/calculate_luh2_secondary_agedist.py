@@ -2,6 +2,7 @@
 
 import argparse
 from datetime import date
+from functools import partial
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -339,6 +340,7 @@ def fit_piecewise_harvest_rates(
     ages,
     year_index,
     n_age_max,
+    age_mature,
     fit_fallback=DEFAULT_FIT_FALLBACK,
 ):
     spatial_dims = grid["spatial_dims"]
@@ -358,6 +360,8 @@ def fit_piecewise_harvest_rates(
     ).to_numpy()
     active = sectot.isel(time=year_index).transpose(*spatial_dims).to_numpy() > 0.0
 
+    fit_func = partial(piecewise_exponential_cumulative, m=age_mature)
+
     if reg_grid:
         for j in range(grid["spatial_shape"][0]):
             for i in range(grid["spatial_shape"][1]):
@@ -366,7 +370,7 @@ def fit_piecewise_harvest_rates(
                 y = y_values[j, i, :]
                 try:
                     params = curve_fit(
-                        piecewise_exponential_cumulative,
+                        fit_func,
                         x,
                         y,
                         p0=[0.01, 0.01],
@@ -385,7 +389,7 @@ def fit_piecewise_harvest_rates(
             y = y_values[i, :]
             try:
                 params = curve_fit(
-                    piecewise_exponential_cumulative,
+                    fit_func,
                     x,
                     y,
                     p0=[0.01, 0.01],
@@ -476,6 +480,7 @@ def run_workflow(
         prepared["ages"],
         year_index,
         n_age_max,
+        age_mature,
     )
     fout = build_steady_state_output(
         fin_luh2,
